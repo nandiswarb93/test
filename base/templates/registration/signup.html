@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Signup</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial; }
+
+        body {
+            background: #f3f4f6;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 10px;
+        }
+
+        .form-box {
+            width: 100%;
+            max-width: 400px;
+            background: #fff;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+            position: relative;
+        }
+
+        /* TOP LOGIN BUTTON */
+        .top-login {
+            position: absolute;
+            right: 15px;
+            top: 15px;
+            background: #000;
+            color: #fff;
+            padding: 6px 12px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 14px;
+            transition: 0.3s;
+        }
+        .top-login:hover { background: #333; }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            margin-top: 8px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+
+        .btn {
+            margin-top: 15px;
+            width: 100%;
+            padding: 12px;
+            background: black;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .btn:disabled { background: grey; }
+
+        .error { color: red; font-size: 13px; }
+
+        .password-container { position: relative; }
+        .toggle-eye {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+<div class="form-box">
+
+    <!-- 🔝 Login Button -->
+    <a href="{% url 'base:login' %}" class="top-login">Login</a>
+
+    <h2>Signup</h2>
+
+    <!-- ================= REGISTER ================= -->
+    <form method="post">
+        {% csrf_token %}
+
+        <input type="text" name="full_name" placeholder="Full Name" required>
+        {% if errors.full_name %}<div class="error">{{ errors.full_name }}</div>{% endif %}
+
+        <!-- 🔥 DYNAMIC INPUT -->
+        {% if EMAIL_OTP_ENABLED and MOBILE_OTP_ENABLED %}
+            <input type="text" name="contact" placeholder="Enter Email or Mobile" required>
+        {% elif EMAIL_OTP_ENABLED %}
+            <input type="email" name="contact" placeholder="Enter Email" required>
+        {% elif MOBILE_OTP_ENABLED %}
+            <input type="text" name="contact" placeholder="Enter Mobile Number" pattern="[6-9]{1}[0-9]{9}" required>
+        {% endif %}
+        {% if errors.contact %}<div class="error">{{ errors.contact }}</div>{% endif %}
+
+        <div class="password-container">
+            <input type="password" name="password" id="password" placeholder="Password" required>
+            <i class="fa fa-eye toggle-eye" onclick="togglePassword('password', this)"></i>
+        </div>
+
+        <div class="password-container">
+            <input type="password" name="confirm_password" id="confirm_password" placeholder="Confirm Password" required>
+            <i class="fa fa-eye toggle-eye" onclick="togglePassword('confirm_password', this)"></i>
+        </div>
+
+        <button type="submit" name="register" class="btn">Register</button>
+    </form>
+
+    <!-- ================= OTP SECTION ================= -->
+    {% if otp_section %}
+    <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="contact" value="{{ contact }}">
+
+        <p style="color:green;">OTP sent successfully</p>
+        <input type="text" name="otp" maxlength="6" placeholder="Enter OTP" required>
+        {% if errors.otp %}<div class="error">{{ errors.otp }}</div>{% endif %}
+
+        <p>OTP expires in <span id="timer">300</span> sec</p>
+
+        <button type="submit" name="verify" class="btn">Verify</button>
+        <button type="submit" name="resend" id="resend-btn" class="btn" disabled>Resend</button>
+    </form>
+    {% endif %}
+
+</div>
+
+<!-- ================= JS ================= -->
+<script>
+function togglePassword(id, icon) {
+    let input = document.getElementById(id);
+    if (input.type === "password") {
+        input.type = "text";
+        icon.classList.replace("fa-eye", "fa-eye-slash");
+    } else {
+        input.type = "password";
+        icon.classList.replace("fa-eye-slash", "fa-eye");
+    }
+}
+
+// ✅ SINGLE TIMER ONLY
+let timerEl = document.getElementById("timer");
+let resendBtn = document.getElementById("resend-btn");
+
+if (timerEl) {
+    let timeLeft = 300;
+
+    let countdown = setInterval(() => {
+        timeLeft--;
+        timerEl.innerText = timeLeft;
+
+        if (timeLeft <= 0) {
+            clearInterval(countdown);
+            if(resendBtn) resendBtn.disabled = false;
+        }
+    }, 1000);
+}
+</script>
+
+</body>
+</html>
